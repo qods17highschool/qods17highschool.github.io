@@ -48,12 +48,13 @@ async function loadMyProducts(){
  document.querySelectorAll("[data-delete]").forEach(b=>b.onclick=()=>deleteProduct(b.dataset.delete));
 }
 function resetProductForm(){const f=document.getElementById("product-form");f.reset();document.getElementById("editing-id").value="";
- resolvedEpisodes=[];existingDigitalFiles=[];delete stockUnlimited.dataset.touched;renderEpisodesPreview();renderExistingFiles();formatPriceInput();syncProductFormSections();}
+ resolvedEpisodes=[];existingDigitalFiles=[];delete stockUnlimited.dataset.touched;renderEpisodesPreview();renderExistingFiles();formatPriceInput();syncProductFormSections();updateImagePreview();}
 async function editProduct(id,p){
  const f=document.getElementById("product-form"); f.elements.title.value=p.title;f.elements.description.value=p.description||"";
  f.elements.price.value=p.price;formatPriceInput();f.elements.category.value=p.category;f.elements.product_type.value=p.product_type;
  f.elements.stock.value=p.stock;stockUnlimited.checked=!!p.stock_unlimited;stockUnlimited.dataset.touched="1";
  document.getElementById("editing-id").value=id;syncProductFormSections();
+ document.getElementById("image-url").value=p.image_url||"";updateImagePreview();
  resolvedEpisodes=[];existingDigitalFiles=[];document.getElementById("aparat-links").value="";
  if(p.product_type==="digital"){
   const {data:content}=await requireDb().from("product_digital_contents").select("*").eq("product_id",id).maybeSingle();
@@ -74,13 +75,15 @@ document.getElementById("product-form")?.addEventListener("submit",async e=>{
  if(submitButton){submitButton.disabled=true;submitButton.textContent="در حال ذخیره…";}
  try{
   const f=e.currentTarget,fd=new FormData(f),id=document.getElementById("editing-id").value;
-  const image=await uploadProductImage(fd.get("image"),currentUser.id);
+  const imageLink=(fd.get("image_url")||"").trim();
+  if(imageLink&&!/^https?:\/\//i.test(imageLink))throw new Error("لینک عکس باید با http یا https شروع شود.");
+  const image=await uploadProductImage(fd.get("image"),currentUser.id)||imageLink||null;
   const isDigital=fd.get("product_type")==="digital";
   const unlimited=stockUnlimited.checked;
   const payload={seller_id:currentUser.id,title:fd.get("title"),description:fd.get("description"),
    price:parsePrice(fd.get("price")),category:fd.get("category"),product_type:fd.get("product_type"),
    stock:unlimited?0:Number(fd.get("stock")||0),stock_unlimited:unlimited,
-   ...(image?{image_url:image}:{})};
+   image_url:image};
   if(!payload.price)throw new Error("قیمت محصول را وارد کن.");
   let productId=id;
   if(id){const result=await requireDb().from("products").update({...payload,status:"pending"}).eq("id",id);
@@ -160,5 +163,16 @@ function renderExistingFiles(){
  document.getElementById("existing-files").innerHTML=existingDigitalFiles.length
   ?"<small class='muted'>فایل‌های فعلی: "+existingDigitalFiles.map(f=>escapeHtml(f.name)).join("، ")+"</small>":"";
 }
+
+const imageUrlInput=document.getElementById("image-url");
+function updateImagePreview(){
+ const preview=document.getElementById("image-preview"),url=imageUrlInput?.value.trim();
+ if(preview){preview.hidden=!url;if(url)preview.src=url;}
+}
+imageUrlInput?.addEventListener("input",updateImagePreview);
+document.querySelector('[name="image"]')?.addEventListener("change",e=>{
+ const file=e.target.files[0],preview=document.getElementById("image-preview");
+ if(file&&preview){preview.src=URL.createObjectURL(file);preview.hidden=false;}
+});
 syncProductFormSections();
 initAccount();
