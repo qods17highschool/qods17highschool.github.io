@@ -15,12 +15,16 @@ async function loadProduct() {
         <p>${escapeHtml(p.description || "توضیحی ثبت نشده است.")}</p>
         <div class="detail-seller">ارائه‌دهنده: فروشنده بازارچه</div>
         <div class="detail-price">${money(p.price)}</div>
-        <div class="form-row"><label for="quantity">تعداد</label><input id="quantity" type="number" min="1" max="${p.product_type==="physical" ? p.stock : 99}" value="1"></div>
-        <button class="btn btn-primary" id="add-cart">افزودن به سبد خرید</button>
+        <div class="form-row"><label for="quantity">تعداد</label><input id="quantity" type="number" min="1" max="${p.stock_unlimited ? 99 : p.stock}" value="1"></div>
+        <div class="muted" style="font-size:13px">${p.stock_unlimited?"موجودی: بی‌نهایت ∞":"موجودی: "+Number(p.stock).toLocaleString("fa-IR")}</div><button class="btn btn-primary" id="add-cart">افزودن به سبد خرید</button><span id="course-access"></span>
       </div>`;
+    if(p.product_type==="digital"){
+      const {data:content}=await requireDb().from("product_digital_contents").select("product_id").eq("product_id",p.id).maybeSingle();
+      if(content)document.getElementById("course-access").innerHTML=` <a class="btn btn-light" href="course.html?id=${p.id}">مشاهده دوره</a>`;
+    }
     document.getElementById("add-cart").addEventListener("click",()=>{
       const qty = Number(document.getElementById("quantity").value);
-      if (!Number.isInteger(qty) || qty < 1 || (p.product_type==="physical" && qty > p.stock)) {
+      if (!Number.isInteger(qty) || qty < 1 || (!p.stock_unlimited && qty > p.stock)) {
         toast("تعداد انتخاب‌شده معتبر نیست.","error"); return;
       }
       const cart = JSON.parse(localStorage.getItem("ghods_cart") || "[]");

@@ -213,3 +213,58 @@ end;
 $$;
 revoke all on function public.admin_set_user_role(uuid, public.user_role) from public, anon;
 grant execute on function public.admin_set_user_role(uuid, public.user_role) to authenticated;
+
+-- موجودی بی‌نهایت و محتوای آموزشی محصول دیجیتال (قسمت‌های آپارات + فایل‌ها)
+alter table public.products add column if not exists stock_unlimited boolean not null default false;
+update public.products set stock_unlimited = true where product_type = 'digital';
+
+create or replace function public.can_access_digital_product(target_product uuid)
+returns boolean language sql stable security definer set search_path = public
+as $$
+  select public.is_admin()
+    or exists(select 1 from public.products p where p.id = target_product and p.seller_id = auth.uid())
+    or exists(
+      select 1 from public.order_items oi
+      join public.orders o on o.id = oi.order_id
+      where oi.product_id = target_product and o.buyer_id = auth.uid()
+        and o.status in ('paid','processing','shipped','completed')
+    );
+$$;
+revoke all on function public.can_access_digital_product(uuid) from public, anon;
+grant execute on function public.can_access_digital_product(uuid) to authenticated;
+
+create table if not exists public.product_digital_contents (
+  product_id uuid primary key references public.products(id) on delete cascade,
+  seller_id uuid not null references public.profiles(id) on delete cascade,
+  aparat_links text not null default '',
+  episodes jsonb not null default '[]'::jsonb,
+  files jsonb not null default '[]'::jsonb,
+  updated_at timestamptz not null default now()
+);
+alter table public.product_digital_contents enable row level security;
+drop policy if exists "digital content visible to owner admin and buyers" on public.product_digital_contents;
+create policy "digital content visible to owner admin and buyers" on public.product_digital_contents
+  for select to authenticated using (public.can_access_digital_product(product_id));
+drop policy if exists "seller manages own digital content" on public.product_digital_contents;
+create policy "seller manages own digital content" on public.product_digital_contents
+  for all to authenticated
+  using (seller_id = auth.uid() or public.is_admin())
+  with check ((seller_id = auth.uid() and exists(select 1 from public.products p where p.id = product_id and p.seller_id = auth.uid())) or public.is_admin());
+grant select, insert, update, delete on public.product_digital_contents to authenticated;
+
+insert into storage.buckets(id,name,public,file_size_limit)
+values('product-files','product-files',false,52428800)
+on conflict(id) do update set public=false, file_size_limit=52428800;
+
+drop policy if exists "seller uploads own product files" on storage.objects;
+create policy "seller uploads own product files" on storage.objects for insert to authenticated
+  with check (bucket_id='product-files' and (storage.foldername(name))[1] = auth.uid()::text);
+drop policy if exists "product files readable with access" on storage.objects;
+create policy "product files readable with access" on storage.objects for select to authenticated
+  using (bucket_id='product-files' and public.can_access_digital_product(((storage.foldername(name))[2])::uuid));
+drop policy if exists "seller updates own product files" on storage.objects;
+create policy "seller updates own product files" on storage.objects for update to authenticated
+  using (bucket_id='product-files' and (storage.foldername(name))[1] = auth.uid()::text);
+drop policy if exists "seller deletes own product files" on storage.objects;
+create policy "seller deletes own product files" on storage.objects for delete to authenticated
+  using (bucket_id='product-files' and (storage.foldername(name))[1] = auth.uid()::text);

@@ -117,7 +117,7 @@ async function loadAllProducts() {
       <b>${escapeHtml(p.title)}</b>
       <small>فروشنده: ${escapeHtml(p.profiles?.full_name || "")} ${escapeHtml(p.profiles?.phone || "")} · ${money(p.price)} · ${productStatusLabels[p.status] || p.status} · ${faDate(p.created_at)}</small>
       <details><summary>جزئیات محصول</summary>
-        دسته: ${escapeHtml(p.category)} · نوع: ${p.product_type === "digital" ? "دیجیتال" : "فیزیکی"} · موجودی: ${Number(p.stock).toLocaleString("fa-IR")}<br>
+        دسته: ${escapeHtml(p.category)} · نوع: ${p.product_type === "digital" ? "دیجیتال" : "فیزیکی"} · موجودی: ${p.stock_unlimited?"بی‌نهایت ∞":Number(p.stock).toLocaleString("fa-IR")}<br>
         ${escapeHtml(p.description || "بدون توضیح")}
         ${p.image_url ? `<br><a href="${escapeHtml(p.image_url)}" target="_blank" rel="noopener">دیدن عکس محصول</a>` : ""}
       </details>

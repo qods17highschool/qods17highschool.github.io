@@ -16,14 +16,14 @@ async function checkout(){
     const cart=readCart();
     if(!cart.length) return;
     const ids=[...new Set(cart.map(x=>x.id))];
-    const {data:products,error}=await requireDb().from("products").select("id,title,price,seller_id,product_type,stock,status").in("id",ids);
+    const {data:products,error}=await requireDb().from("products").select("id,title,price,seller_id,product_type,stock,stock_unlimited,status").in("id",ids);
     if(error) throw error;
     if(products.length!==ids.length) throw new Error("برخی محصولات دیگر در دسترس نیستند.");
     const byId=Object.fromEntries(products.map(p=>[p.id,p]));
     for(const item of cart){
       const p=byId[item.id];
       if(!p || p.status!=="approved" || Number(p.price)!==Number(item.price)) throw new Error("قیمت یا وضعیت یکی از محصولات تغییر کرده است؛ صفحه را تازه‌سازی کنید.");
-      if(p.product_type==="physical" && item.quantity>p.stock) throw new Error(`موجودی ${p.title} کافی نیست.`);
+      if(!p.stock_unlimited && item.quantity>p.stock) throw new Error(`موجودی ${p.title} کافی نیست.`);
     }
     const total=cart.reduce((s,x)=>s+x.price*x.quantity,0);
     const {data:order,error:orderError}=await requireDb().from("orders").insert({
