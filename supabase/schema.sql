@@ -191,3 +191,25 @@ begin
 end; $$;
 revoke all on function public.review_seller_request(uuid, boolean) from public, anon;
 grant execute on function public.review_seller_request(uuid, boolean) to authenticated;
+
+-- مدیر از داخل سایت نقش کاربرها را عوض می‌کند (خریدار/فروشنده/مدیر).
+-- مدیر نمی‌تواند نقش خودش را عوض کند تا دسترسی مدیریت را از دست ندهد.
+create or replace function public.admin_set_user_role(target_user uuid, new_role public.user_role)
+returns void
+language plpgsql security definer set search_path = public
+as $$
+begin
+  if not public.is_admin() then
+    raise exception 'only admin can change roles';
+  end if;
+  if target_user = auth.uid() then
+    raise exception 'admin cannot change own role';
+  end if;
+  update public.profiles set role = new_role where id = target_user;
+  if not found then
+    raise exception 'user not found';
+  end if;
+end;
+$$;
+revoke all on function public.admin_set_user_role(uuid, public.user_role) from public, anon;
+grant execute on function public.admin_set_user_role(uuid, public.user_role) to authenticated;
