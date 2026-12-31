@@ -32,13 +32,18 @@ document.addEventListener("DOMContentLoaded", async () => {
         authLink.textContent = "حساب کاربری";
         authLink.href = "account.html";
       }
-      // پنل کاربری فقط برای کاربر واردشده دیده می‌شود.
-      document.querySelectorAll("[data-account-link]").forEach(el => el.hidden = false);
-      // لینک مدیریت فقط برای مدیر دیده می‌شود.
       const { data: profile } = await window.db.from("profiles")
         .select("role").eq("id", data.session.user.id).maybeSingle();
       if (profile?.role === "admin") {
-        document.querySelectorAll("[data-admin-link]").forEach(el => el.hidden = false);
+        // مدیر پنل کاربری و لینک مدیریت جدا ندارد؛ از نوار مدیریت بالای سایت می‌رود.
+        document.querySelectorAll("[data-account-link],[data-admin-link]")
+          .forEach(el => el.hidden = true);
+        if (authLink) { authLink.textContent = "مدیر"; authLink.href = "admin.html"; }
+        document.querySelectorAll('.mobile-bottom-nav a[href="account.html"]')
+          .forEach(el => { el.href = "admin.html"; el.innerHTML = "<span>🛠</span>مدیریت"; });
+      } else {
+        // پنل کاربری فقط برای کاربر واردشده دیده می‌شود.
+        document.querySelectorAll("[data-account-link]").forEach(el => el.hidden = false);
       }
     }
   }
