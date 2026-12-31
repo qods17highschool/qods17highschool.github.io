@@ -132,3 +132,62 @@ with check (bucket_id='product-images' and (storage.foldername(name))[1]=auth.ui
 grant usage on schema public to anon, authenticated;
 grant select on public.products to anon, authenticated;
 grant select, insert, update, delete on public.profiles, public.products, public.orders, public.order_items to authenticated;
+
+-- درخواست فروشندگی: هر کاربر خریدار است؛ با تأیید مدیر، نقش او فروشنده می‌شود.
+do $$ begin
+  create type public.seller_request_status as enum ('pending','approved','rejected');
+exception when duplicate_object then null; end $$;
+
+create table if not exists public.seller_requests (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null unique references public.profiles(id) on delete cascade,
+  shop_name text not null check(length(shop_name) between 2 and 80),
+  description text not null default '',
+  phone text,
+  status public.seller_request_status not null default 'pending',
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  reviewed_at timestamptz
+);
+create index if not exists seller_requests_status_created_idx on public.seller_requests(status,created_at);
+
+alter table public.seller_requests enable row level security;
+drop policy if exists "users see own seller request and admins see all" on public.seller_requests;
+create policy "users see own seller request and admins see all" on public.seller_requests
+  for select to authenticated using (user_id=auth.uid() or public.is_admin());
+drop policy if exists "buyers create own seller request" on public.seller_requests;
+create policy "buyers create own seller request" on public.seller_requests
+  for insert to authenticated with check (
+    user_id=auth.uid() and status='pending'
+    and exists(select 1 from public.profiles where id=auth.uid() and role='buyer')
+  );
+drop policy if exists "users resubmit rejected seller request" on public.seller_requests;
+create policy "users resubmit rejected seller request" on public.seller_requests
+  for update to authenticated
+  using (user_id=auth.uid() and status='rejected')
+  with check (user_id=auth.uid() and status='pending');
+grant select, insert, update on public.seller_requests to authenticated;
+
+-- تأیید/رد فقط توسط مدیر؛ نقش کاربر هم در همان تراکنش عوض می‌شود.
+create or replace function public.review_seller_request(request_id uuid, approve boolean)
+returns void language plpgsql security definer set search_path=public
+as $$
+declare target_user uuid;
+begin
+  if not public.is_admin() then
+    raise exception 'فقط مدیر می‌تواند درخواست فروشندگی را بررسی کند';
+  end if;
+  update public.seller_requests
+     set status = case when approve then 'approved'::public.seller_request_status else 'rejected'::public.seller_request_status end,
+         reviewed_at = now(), updated_at = now()
+   where id = request_id and status = 'pending'
+   returning user_id into target_user;
+  if target_user is null then
+    raise exception 'درخواست در انتظار بررسی پیدا نشد';
+  end if;
+  if approve then
+    update public.profiles set role='seller' where id=target_user;
+  end if;
+end; $$;
+revoke all on function public.review_seller_request(uuid, boolean) from public, anon;
+grant execute on function public.review_seller_request(uuid, boolean) to authenticated;
