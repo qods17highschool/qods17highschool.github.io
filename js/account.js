@@ -55,11 +55,14 @@ async function editProduct(id,p){
  f.elements.stock.value=p.stock;stockUnlimited.checked=!!p.stock_unlimited;stockUnlimited.dataset.touched="1";
  document.getElementById("editing-id").value=id;syncProductFormSections();
  document.getElementById("image-url").value=p.image_url||"";updateImagePreview();
- resolvedEpisodes=[];existingDigitalFiles=[];document.getElementById("aparat-links").value="";
+ resolvedEpisodes=[];existingDigitalFiles=[];document.getElementById("aparat-links").value="";document.getElementById("direct-links").value="";
  if(p.product_type==="digital"){
   const {data:content}=await requireDb().from("product_digital_contents").select("*").eq("product_id",id).maybeSingle();
   if(content){document.getElementById("aparat-links").value=content.aparat_links||"";
-   resolvedEpisodes=content.episodes||[];existingDigitalFiles=content.files||[];}
+   const all=content.episodes||[];
+   resolvedEpisodes=all.filter(ep=>ep.type!=="direct");existingDigitalFiles=content.files||[];
+   document.getElementById("direct-links").value=all.filter(ep=>ep.type==="direct")
+    .map(ep=>`${ep.title} | ${ep.url}`).join("\n");}
  }
  renderEpisodesPreview();renderExistingFiles();
  window.scrollTo({top:0,behavior:"smooth"});
@@ -92,7 +95,7 @@ document.getElementById("product-form")?.addEventListener("submit",async e=>{
    if(result.error)throw result.error;productId=result.data.id;}
   if(isDigital){
    const links=document.getElementById("aparat-links").value.trim();
-   const episodes=links?await resolveAparatLinks():[];
+   const episodes=[...(links?await resolveAparatLinks():[]),...parseDirectLinks()];
    const files=[...existingDigitalFiles];
    for(const file of document.getElementById("digital-files").files){
     if(file.size>50*1024*1024)throw new Error(`حجم فایل ${file.name} بیشتر از ۵۰ مگابایت است.`);
@@ -159,6 +162,15 @@ document.getElementById("resolve-aparat")?.addEventListener("click",async()=>{
  try{toast("در حال خواندن قسمت‌ها از آپارات…");await resolveAparatLinks();toast("قسمت‌ها دریافت شد.","success");}
  catch(err){toast(err.message,"error");}
 });
+function parseDirectLinks(){
+ return document.getElementById("direct-links").value.split("\n").map(line=>line.trim()).filter(Boolean).map((line,i)=>{
+  const parts=line.split("|").map(x=>x.trim());
+  const url=parts.length>1?parts[parts.length-1]:parts[0];
+  const title=parts.length>1?parts.slice(0,-1).join(" | "):`قسمت ${(i+1).toLocaleString("fa-IR")}`;
+  if(!/^https?:\/\//i.test(url))throw new Error(`لینک مستقیم ویدیو درست نیست: ${line}`);
+  return {type:"direct",title,url,duration:0,poster:""};
+ });
+}
 function renderExistingFiles(){
  document.getElementById("existing-files").innerHTML=existingDigitalFiles.length
   ?"<small class='muted'>فایل‌های فعلی: "+existingDigitalFiles.map(f=>escapeHtml(f.name)).join("، ")+"</small>":"";
