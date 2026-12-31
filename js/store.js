@@ -2,6 +2,8 @@ const grid = document.getElementById("product-grid");
 const searchInput = document.getElementById("search");
 const categorySelect = document.getElementById("category-filter");
 let allProducts = [];
+const initialQuery = new URLSearchParams(location.search).get("q");
+if (initialQuery && searchInput) searchInput.value = initialQuery;
 
 async function loadStore() {
   try {
