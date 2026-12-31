@@ -30,9 +30,9 @@ window.bannerCategory = banner => banner.link_type === "category" ? banner.link_
 async function applySiteSettings() {
   const settings = await window.loadSiteSettings();
   const topbar = document.getElementById("topbar-text");
-  if (topbar && settings.topbar) topbar.textContent = settings.topbar;
+  if (topbar && settings.topbar) { topbar.textContent = settings.topbar; topbar.dataset.editText = "topbar"; }
   const footer = document.getElementById("footer-about");
-  if (footer && settings.footer_about) footer.textContent = settings.footer_about;
+  if (footer && settings.footer_about) { footer.textContent = settings.footer_about; footer.dataset.editText = "footer_about"; }
   if (settings.categories_image)
     document.documentElement.style.setProperty("--categories-img", `url("${settings.categories_image}")`);
 
@@ -41,8 +41,8 @@ async function applySiteSettings() {
     slider.innerHTML = settings.banners.map((banner, i) => `
       <a class="hero-slide ${i === 0 ? "active" : ""}" href="${escapeHtml(window.bannerHref(banner))}"
          ${window.bannerCategory(banner) ? `data-category-link="${escapeHtml(window.bannerCategory(banner))}"` : ""}>
-        <img src="${escapeHtml(banner.image)}" alt="${escapeHtml(banner.title)}">
-        <span class="hero-copy"><small>${escapeHtml(banner.subtitle || "")}</small><b>${escapeHtml(banner.title)}</b><span>مشاهده ←</span></span>
+        <img data-edit-image="banners.${i}.image" src="${escapeHtml(banner.image)}" alt="${escapeHtml(banner.title)}">
+        <span class="hero-copy"><small data-edit-text="banners.${i}.subtitle">${escapeHtml(banner.subtitle || "")}</small><b data-edit-text="banners.${i}.title">${escapeHtml(banner.title)}</b><span>مشاهده ←</span></span>
       </a>`).join("") +
       `<div class="slider-dots">${settings.banners.map((_, i) =>
         `<button data-slide="${i}" class="${i === 0 ? "active" : ""}" aria-label="بنر ${(i + 1).toLocaleString("fa-IR")}"></button>`).join("")}</div>`;
@@ -61,14 +61,14 @@ async function applySiteSettings() {
   if (side && settings.side_banner) {
     side.href = window.bannerHref(settings.side_banner);
     if (window.bannerCategory(settings.side_banner)) side.dataset.categoryLink = window.bannerCategory(settings.side_banner);
-    side.innerHTML = `<img src="${escapeHtml(settings.side_banner.image)}" alt="${escapeHtml(settings.side_banner.title)}">
-      <span class="hero-copy"><small>${escapeHtml(settings.side_banner.subtitle || "")}</small><b>${escapeHtml(settings.side_banner.title)}</b></span>`;
+    side.innerHTML = `<img data-edit-image="side_banner.image" src="${escapeHtml(settings.side_banner.image)}" alt="${escapeHtml(settings.side_banner.title)}">
+      <span class="hero-copy"><small data-edit-text="side_banner.subtitle">${escapeHtml(settings.side_banner.subtitle || "")}</small><b data-edit-text="side_banner.title">${escapeHtml(settings.side_banner.title)}</b></span>`;
   }
 
   const seller = document.getElementById("seller-banner");
   if (seller && settings.seller_banner) {
-    seller.innerHTML = `<img src="${escapeHtml(settings.seller_banner.image)}" alt="${escapeHtml(settings.seller_banner.title)}">
-      <span class="hero-copy"><small>${escapeHtml(settings.seller_banner.subtitle || "")}</small><b>${escapeHtml(settings.seller_banner.title)}</b><span>شروع فروشندگی ←</span></span>`;
+    seller.innerHTML = `<img data-edit-image="seller_banner.image" src="${escapeHtml(settings.seller_banner.image)}" alt="${escapeHtml(settings.seller_banner.title)}">
+      <span class="hero-copy"><small data-edit-text="seller_banner.subtitle">${escapeHtml(settings.seller_banner.subtitle || "")}</small><b data-edit-text="seller_banner.title">${escapeHtml(settings.seller_banner.title)}</b><span>شروع فروشندگی ←</span></span>`;
   }
 
   document.querySelectorAll("[data-category-link]").forEach(a => a.addEventListener("click", () => {

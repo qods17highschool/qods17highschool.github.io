@@ -11,8 +11,8 @@ async function loadProduct() {
       <div class="detail-image">${p.image_url ? `<img src="${escapeHtml(p.image_url)}" alt="${escapeHtml(p.title)}">` : "قدس"}</div>
       <div class="detail-content">
         <span class="eyebrow">${escapeHtml(p.category)} · ${p.product_type==="digital"?"محصول دیجیتال":"محصول فیزیکی"}</span>
-        <h1>${escapeHtml(p.title)}</h1>
-        <p>${escapeHtml(p.description || "توضیحی ثبت نشده است.")}</p>
+        <h1 data-edit-product="title">${escapeHtml(p.title)}</h1>
+        <p data-edit-product="description">${escapeHtml(p.description || "توضیحی ثبت نشده است.")}</p>
         <div class="detail-seller">🏪 فروشنده: <b>${escapeHtml(p.seller_name || "هنرجوی هنرستان")}</b></div>
         <div class="detail-price">${money(p.price)}</div>
         <div class="form-row"><label for="quantity">تعداد</label><input id="quantity" type="number" min="1" max="${p.stock_unlimited ? 99 : p.stock}" value="1"></div>
