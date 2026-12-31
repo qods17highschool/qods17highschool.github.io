@@ -127,3 +127,8 @@ drop policy if exists "seller updates own product images" on storage.objects;
 create policy "seller updates own product images" on storage.objects for update to authenticated
 using (bucket_id='product-images' and (storage.foldername(name))[1]=auth.uid()::text)
 with check (bucket_id='product-images' and (storage.foldername(name))[1]=auth.uid()::text);
+
+-- دسترسی سطح جدول برای API؛ RLS بالا مشخص می‌کند هر نقش دقیقاً چه ردیف‌هایی را می‌بیند/تغییر می‌دهد.
+grant usage on schema public to anon, authenticated;
+grant select on public.products to anon, authenticated;
+grant select, insert, update, delete on public.profiles, public.products, public.orders, public.order_items to authenticated;
