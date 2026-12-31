@@ -84,3 +84,13 @@ body{background:#fff}
 .course-sidebar{background:#262626}
 .episode-item.active{background:var(--brand)}
 @media(max-width:850px){.hero-grid{grid-template-columns:1fr}.hero-side{display:none}.hero-main img{height:230px}.header-search{display:none}.category-grid{grid-template-columns:repeat(2,1fr)}.product-grid{grid-template-columns:repeat(2,1fr)}}
+:root{--categories-img:url("https://fxobfercrerjyozoqswb.supabase.co/storage/v1/object/public/product-images/1bd0a802-a4fd-4ca5-a6ad-03b54dcdea8e/site-categories.webp")}
+.category-img{background-image:var(--categories-img)}
+.hero-main{position:relative}
+.hero-slide{position:absolute;inset:0;opacity:0;pointer-events:none;transition:opacity .6s;display:block}
+.hero-slide.active{opacity:1;pointer-events:auto;position:relative}
+.hero-slide img{width:100%;height:340px;object-fit:cover;display:block}
+.slider-dots{position:absolute;bottom:12px;inset-inline-end:16px;display:flex;gap:6px;z-index:2}
+.slider-dots button{width:9px;height:9px;border-radius:50%;border:0;background:#ffffff90;padding:0}
+.slider-dots button.active{background:var(--brand);width:24px;border-radius:99px}
+@media(max-width:850px){.hero-slide img{height:230px}}
