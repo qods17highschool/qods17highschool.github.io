@@ -107,3 +107,6 @@ body{background:#fff}
 .player-buttons select{background:#ffffff26;color:#fff;border:0;border-radius:8px;padding:5px;font:inherit;font-size:13px}
 .player-buttons select option{color:#262626}
 .player-time{color:#fff;font-size:13px;direction:rtl}
+
+.brand-logo{height:64px;width:auto;display:block}
+@media(max-width:650px){.brand-logo{height:52px}}
