@@ -110,3 +110,27 @@ body{background:#fff}
 
 .brand-logo{height:64px;width:auto;display:block}
 @media(max-width:650px){.brand-logo{height:52px}}
+
+/* چیدمان موبایل */
+.mobile-bottom-nav{display:none}
+@media(max-width:850px){
+ .header-inner{height:auto;flex-wrap:wrap;padding:10px 0;gap:10px}
+ .header-search{display:block;order:3;flex-basis:100%;max-width:none}
+ .nav-links{display:none!important}
+ .menu-toggle{display:none!important}
+ .header-actions .btn{padding:8px 10px;font-size:12px;white-space:nowrap}
+ .brand-logo{height:48px}
+ .hero-slide img{height:195px}
+ .category-grid{grid-template-columns:repeat(4,1fr);gap:6px}
+ .category-img{width:68px;height:68px}
+ .category-card b{font-size:12px}
+ .trust-row{flex-wrap:wrap;gap:10px}
+ .course-controls{flex-wrap:wrap;gap:8px}
+ .player-buttons button{font-size:16px;padding:4px}
+ .player-time{font-size:11px}
+ body{padding-bottom:72px}
+ .mobile-bottom-nav{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:40;background:#fff;border-top:1px solid var(--line);box-shadow:0 -4px 18px rgba(0,0,0,.07);padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
+ .mobile-bottom-nav a{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;color:#616161;padding:4px 0}
+ .mobile-bottom-nav a span{font-size:20px;line-height:1}
+ .mobile-bottom-nav a.active{color:var(--brand);font-weight:700}
+}

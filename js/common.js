@@ -1,4 +1,16 @@
 document.addEventListener("DOMContentLoaded", async () => {
+  // منوی پایین موبایل، مثل اپ‌های فروشگاهی
+  const page = location.pathname.split("/").pop() || "index.html";
+  const nav = document.createElement("nav");
+  nav.className = "mobile-bottom-nav";
+  nav.innerHTML = [
+    ["index.html", "⌂", "خانه"],
+    ["index.html#products", "▦", "محصولات"],
+    ["cart.html", "🛒", "سبد خرید"],
+    ["account.html", "👤", "حساب من"]
+  ].map(([href, icon, label]) =>
+    `<a href="${href}" class="${page === href.split("#")[0] && !href.includes("#") ? "active" : ""}"><span>${icon}</span>${label}</a>`).join("");
+  document.body.appendChild(nav);
   const menu = document.querySelector("[data-menu-toggle]");
   menu?.addEventListener("click", () => document.querySelector(".nav-links")?.classList.toggle("open"));
   const count = document.querySelectorAll("[data-cart-count]");
