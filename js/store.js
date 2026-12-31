@@ -8,7 +8,7 @@ if (initialQuery && searchInput) searchInput.value = initialQuery;
 async function loadStore() {
   try {
     const { data, error } = await requireDb().from("products")
-      .select("id,title,description,price,category,product_type,image_url,created_at")
+      .select("id,title,description,price,category,product_type,image_url,seller_name,created_at")
       .eq("status","approved").order("created_at",{ascending:false});
     if (error) throw error;
     allProducts = data || [];
@@ -33,7 +33,7 @@ function renderProducts() {
       <div class="product-info">
         <small>${escapeHtml(p.category || "متفرقه")}</small>
         <a class="product-title" href="product.html?id=${encodeURIComponent(p.id)}">${escapeHtml(p.title)}</a>
-        <div class="seller-name">فروشنده: هنرجوی هنرستان</div>
+        <div class="seller-name">🏪 ${escapeHtml(p.seller_name || "هنرجوی هنرستان")}</div>
         <div class="product-bottom"><strong>${money(p.price)}</strong><a class="text-link" href="product.html?id=${encodeURIComponent(p.id)}">مشاهده</a></div>
       </div>
     </article>`).join("") : `<div class="empty-state">محصولی با این مشخصات پیدا نشد.</div>`;

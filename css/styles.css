@@ -134,3 +134,41 @@ body{background:#fff}
  .mobile-bottom-nav a span{font-size:20px;line-height:1}
  .mobile-bottom-nav a.active{color:var(--brand);font-weight:700}
 }
+
+/* نظرات، پنل‌ها و نشان سبد */
+.cart-badge{background:var(--brand);color:#fff;border-radius:99px;padding:0 7px;font-size:12px;display:inline-block}
+@keyframes cartPop{0%{transform:scale(1)}40%{transform:scale(1.55)}100%{transform:scale(1)}}
+.cart-pop{animation:cartPop .45s ease}
+.comments-panel{margin:22px auto 40px}
+.comment-card{border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin:12px 0;background:#fff}
+.comment-head{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.comment-avatar{width:36px;height:36px;border-radius:50%;background:var(--brand2);color:var(--brand);display:grid;place-items:center;font-weight:800}
+.comment-stars{color:#f5a623;letter-spacing:2px}
+.comment-card p{margin:8px 0 0;color:#424242}
+.comment-form{display:grid;gap:10px;margin-top:20px;border-top:1px dashed var(--line);padding-top:18px}
+.comment-form .btn{justify-self:start}
+.star-picker{display:flex;gap:2px;direction:ltr;justify-content:flex-end}
+.star-picker button{background:none;border:0;font-size:30px;color:#ddd;cursor:pointer;padding:0 2px;line-height:1}
+.star-picker button.on{color:#f5a623}
+.admin-quicknav{position:sticky;top:76px;z-index:9;display:flex;gap:8px;flex-wrap:wrap;background:#fffffff2;padding:12px 0;backdrop-filter:blur(6px)}
+.admin-quicknav a{background:var(--brand2);color:#8a3c00;border-radius:99px;padding:7px 14px;font-size:13px;font-weight:700}
+.admin-quicknav a:hover{background:var(--brand);color:#fff}
+.admin-stat{background:linear-gradient(145deg,#fff7f0,#fff);border:1px solid #ffe3cc;border-radius:16px;padding:16px;text-align:center}
+.admin-stat b{font-size:26px;color:var(--brand);display:block}
+.comment-admin-row.is-pending{background:#fff8ec;border-radius:12px;padding-inline:10px}
+#product-form .field{border-radius:12px}
+#product-form label{font-weight:700}
+.panel{border-radius:18px}
+@media(max-width:850px){
+ .admin-quicknav{top:0;flex-wrap:nowrap;overflow-x:auto;padding:10px 2px}
+ .admin-quicknav a{white-space:nowrap}
+ .hero-slide img{height:170px}
+ .hero-copy{max-width:62%;padding:10px 12px!important}
+ .hero-copy b{font-size:16px!important;line-height:1.5}
+ .hero-copy small{font-size:11px!important}
+ .hero-copy span{font-size:11px!important}
+ .section{margin:24px auto}
+ .container{width:calc(100% - 24px)}
+ .product-info{padding:10px}
+ .comment-card{padding:12px}
+}

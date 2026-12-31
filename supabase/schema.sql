@@ -284,3 +284,67 @@ create policy "admin manages site settings" on public.site_settings
   for all to authenticated using (public.is_admin()) with check (public.is_admin());
 grant select on public.site_settings to anon, authenticated;
 grant insert, update, delete on public.site_settings to authenticated;
+
+-- نام فروشنده روی محصول + نظرات کاربران با تأیید مدیر
+alter table public.products add column if not exists seller_name text;
+update public.products p set seller_name=coalesce(
+ (select sr.shop_name from public.seller_requests sr where sr.user_id=p.seller_id),
+ (select pr.full_name from public.profiles pr where pr.id=p.seller_id),'هنرجوی هنرستان')
+where p.seller_name is null;
+
+create table if not exists public.comments (
+  id uuid primary key default gen_random_uuid(),
+  product_id uuid not null references public.products(id) on delete cascade,
+  user_id uuid references public.profiles(id) on delete set null,
+  author_name text not null,
+  rating int not null default 5 check (rating between 1 and 5),
+  body text not null check (char_length(body) between 2 and 1000),
+  status text not null default 'pending' check (status in ('pending','approved','rejected')),
+  created_at timestamptz not null default now()
+);
+alter table public.comments enable row level security;
+drop policy if exists "approved comments are public" on public.comments;
+create policy "approved comments are public" on public.comments for select
+  using (status='approved' or user_id=auth.uid() or public.is_admin());
+drop policy if exists "users insert own pending comments" on public.comments;
+create policy "users insert own pending comments" on public.comments for insert to authenticated
+  with check (user_id=auth.uid() and status='pending');
+drop policy if exists "admin manages comments" on public.comments;
+create policy "admin manages comments" on public.comments for update to authenticated
+  using (public.is_admin()) with check (public.is_admin());
+drop policy if exists "admin deletes comments" on public.comments;
+create policy "admin deletes comments" on public.comments for delete to authenticated
+  using (public.is_admin());
+grant select on public.comments to anon, authenticated;
+grant insert, update, delete on public.comments to authenticated;
+
+-- محصولات نمونه (فروشنده: کاربر تستِ فروشنده‌شده)
+insert into public.products (seller_id,seller_name,title,description,price,stock,stock_unlimited,category,product_type,status,image_url)
+select pr.id,'پکیج های آموزشی مهندس صادقی',v.title,v.description,v.price,v.stock,v.unlimited,v.category,v.ptype::public.product_kind,'approved'::public.product_status,v.image
+from public.profiles pr
+cross join (values
+ ('جزوه کامل ریاضی دهم ـ دست‌نویس رنگی','جزوه فصل‌به‌فصل ریاضی دهم با مثال‌های حل‌شده و نکته‌های امتحانی، مناسب شب امتحان.',85000,0,true,'آموزشی و دیجیتال','digital','https://fxobfercrerjyozoqswb.supabase.co/storage/v1/object/public/product-images/d3b3e221-038b-42e9-9d70-6f47e0ff2d89/sample-math.webp'),
+ ('دوره آموزش پایتون از صفر برای هنرجویان','شروع برنامه‌نویسی با پایتون با مثال‌های ساده و پروژه‌های کوچک هنرستانی.',180000,0,true,'آموزشی و دیجیتال','digital','https://fxobfercrerjyozoqswb.supabase.co/storage/v1/object/public/product-images/d3b3e221-038b-42e9-9d70-6f47e0ff2d89/sample-python.webp'),
+ ('جزوه فیزیک یازدهم ـ فرمول‌ها و تست‌ها','خلاصه فرمول‌ها، شکل‌ها و تست‌های مهم فیزیک یازدهم در یک جزوه جمع‌وجور.',75000,0,true,'آموزشی و دیجیتال','digital','https://fxobfercrerjyozoqswb.supabase.co/storage/v1/object/public/product-images/d3b3e221-038b-42e9-9d70-6f47e0ff2d89/sample-physics.webp'),
+ ('جاکلیدی چوبی دست‌ساز با حکاکی','جاکلیدی چوبی ساخته هنرجویان رشته صنایع چوب، با حکاکی اسم دلخواه.',45000,20,false,'صنایع دستی','physical','https://fxobfercrerjyozoqswb.supabase.co/storage/v1/object/public/product-images/d3b3e221-038b-42e9-9d70-6f47e0ff2d89/sample-keychain.webp'),
+ ('ماگ چاپی با طرح هندسی ایرانی','ماگ سرامیکی با طرح‌های هندسی ایرانی، چاپ ثابت و قابل شست‌وشو.',95000,15,false,'هنری','physical','https://fxobfercrerjyozoqswb.supabase.co/storage/v1/object/public/product-images/d3b3e221-038b-42e9-9d70-6f47e0ff2d89/sample-mug.webp'),
+ ('چراغ مطالعه چوبی دست‌ساز','چراغ رومیزی چوبی دست‌ساز با نور گرم، ساخته کارگاه هنرستان.',320000,5,false,'صنایع دستی','physical','https://fxobfercrerjyozoqswb.supabase.co/storage/v1/object/public/product-images/d3b3e221-038b-42e9-9d70-6f47e0ff2d89/sample-lamp.webp')
+) as v(title,description,price,stock,unlimited,category,ptype,image)
+where pr.phone='09126961335'
+and not exists (select 1 from public.products p where p.title=v.title);
+
+-- نظرات نمونه تأییدشده
+insert into public.comments (product_id,author_name,rating,body,status)
+select p.id,v.author,v.rating,v.body,'approved'
+from public.products p
+join (values
+ ('جزوه کامل ریاضی دهم ـ دست‌نویس رنگی','امیررضا ـ دهم ریاضی',5,'جزوه خیلی مرتب و رنگیه، شب امتحان نجاتم داد. مثال‌هاش دقیقاً شبیه سؤال‌های معلمه.'),
+ ('جزوه کامل ریاضی دهم ـ دست‌نویس رنگی','محمد ـ دهم تجربی',4,'توضیحاتش ساده و قابل فهمه، فقط ای کاش فصل آخر تست بیشتری داشت.'),
+ ('دوره آموزش پایتون از صفر برای هنرجویان','کیان ـ یازدهم کامپیوتر',5,'از صفر شروع کردم و الان خودم برنامه کوچیک می‌نویسم. آموزشش قدم‌به‌قدم و واضحه.'),
+ ('دوره آموزش پایتون از صفر برای هنرجویان','آرش ـ دهم کامپیوتر',5,'مثال‌ها کاربردیه و خسته‌کننده نیست. برای شروع برنامه‌نویسی عالیه.'),
+ ('جاکلیدی چوبی دست‌ساز با حکاکی','رضا ـ دوازدهم صنایع چوب',5,'کیفیت چوب و حکاکیش خیلی خوبه، برای هدیه هم گرفتم.'),
+ ('ماگ چاپی با طرح هندسی ایرانی','سجاد ـ یازدهم گرافیک',4,'طرحش قشنگه و چاپش بعد از چند بار شستن هم ثابت مونده.'),
+ ('چراغ مطالعه چوبی دست‌ساز','علی ـ دوازدهم برق',5,'نورش برای مطالعه عالیه و ساختش خیلی تمیزه. ارزش خرید داره.'),
+ ('جزوه فیزیک یازدهم ـ فرمول‌ها و تست‌ها','حسین ـ یازدهم تجربی',5,'فرمول‌ها دسته‌بندی شدن و مرور قبل امتحان خیلی راحت شده.')
+) as v(title,author,rating,body) on v.title=p.title
+where not exists (select 1 from public.comments c where c.product_id=p.id and c.author_name=v.author and c.body=v.body);

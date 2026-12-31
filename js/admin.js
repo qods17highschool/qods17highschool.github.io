@@ -21,7 +21,7 @@ async function initAdmin() {
 }
 
 async function loadAdmin() {
-  await Promise.all([loadStats(), loadSellerRequests(), loadUsers(), loadAllProducts(), loadOrders()]);
+  await Promise.all([loadStats(), loadSellerRequests(), loadUsers(), loadAllProducts(), loadOrders(), loadComments()]);
 }
 
 async function countRows(table, filters = {}) {
@@ -33,18 +33,19 @@ async function countRows(table, filters = {}) {
 }
 
 async function loadStats() {
-  const [users, sellers, pendingRequests, products, pendingProducts, orders] = await Promise.all([
+  const [users, sellers, pendingRequests, products, pendingProducts, orders, pendingComments] = await Promise.all([
     countRows("profiles"),
     countRows("profiles", { role: "seller" }),
     countRows("seller_requests", { status: "pending" }),
     countRows("products"),
     countRows("products", { status: "pending" }),
-    countRows("orders")
+    countRows("orders"),
+    countRows("comments", { status: "pending" }).catch(() => 0)
   ]);
   const stats = [
     [users, "کاربر"], [sellers, "فروشنده"],
     [pendingRequests, "درخواست فروشندگی در انتظار"], [products, "محصول"],
-    [pendingProducts, "محصول در انتظار تأیید"], [orders, "سفارش"]
+    [pendingProducts, "محصول در انتظار تأیید"], [orders, "سفارش"], [pendingComments, "نظر در انتظار تأیید"]
   ];
   document.getElementById("admin-stats").innerHTML = stats.map(([value, label]) =>
     `<div class="admin-stat"><b>${Number(value).toLocaleString("fa-IR")}</b><span>${label}</span></div>`).join("");
@@ -174,3 +175,33 @@ document.getElementById("admin-logout")?.addEventListener("click", async () => {
   location.href = "index.html";
 });
 initAdmin();
+
+// مدیریت نظرات: تأیید، رد یا حذف
+async function loadComments() {
+  const box = document.getElementById("all-comments");
+  if (!box) return;
+  const { data, error } = await requireDb().from("comments")
+    .select("*,products(title)").order("created_at", { ascending: false }).limit(100);
+  if (error) { box.innerHTML = `<p class="muted">${escapeHtml(error.message)}</p>`; return; }
+  const labels = { pending: "⏳ در انتظار تأیید", approved: "✅ منتشرشده", rejected: "🚫 ردشده" };
+  box.innerHTML = data.length ? data.map(c => `
+    <div class="manage-row comment-admin-row ${c.status === "pending" ? "is-pending" : ""}">
+      <div><b>${escapeHtml(c.author_name)}</b> <span class="comment-stars">${"★".repeat(c.rating)}${"☆".repeat(5 - c.rating)}</span>
+      <small>روی «${escapeHtml(c.products?.title || "محصول")}» · ${faDate(c.created_at)} · ${labels[c.status] || c.status}</small>
+      <p style="margin:4px 0">${escapeHtml(c.body)}</p></div>
+      ${c.status !== "approved" ? `<button class="btn btn-primary btn-small" data-comment-approve="${c.id}">تأیید و انتشار</button>` : ""}
+      ${c.status !== "rejected" ? `<button class="btn btn-light btn-small" data-comment-reject="${c.id}">رد</button>` : ""}
+      <button class="btn btn-danger btn-small" data-comment-delete="${c.id}">حذف</button>
+    </div>`).join("") : "<p class='muted'>هنوز نظری ثبت نشده است.</p>";
+  const act = async (id, patch) => {
+    const q = patch === "delete"
+      ? requireDb().from("comments").delete().eq("id", id)
+      : requireDb().from("comments").update({ status: patch }).eq("id", id);
+    const { error } = await q;
+    if (error) { toast(error.message, "error"); return; }
+    toast("انجام شد.", "success"); loadComments();
+  };
+  box.querySelectorAll("[data-comment-approve]").forEach(b => b.onclick = () => act(b.dataset.commentApprove, "approved"));
+  box.querySelectorAll("[data-comment-reject]").forEach(b => b.onclick = () => act(b.dataset.commentReject, "rejected"));
+  box.querySelectorAll("[data-comment-delete]").forEach(b => b.onclick = () => act(b.dataset.commentDelete, "delete"));
+}

@@ -1,8 +1,11 @@
 const accountRoot=document.getElementById("account-content");
-let currentUser, profile, sellerRequest=null;
+let currentUser, profile, sellerRequest=null, currentShopName="", currentProfileName="";
 async function initAccount(){
  try{
   currentUser=await getSessionUser(); profile=await getProfile(currentUser.id);
+  currentProfileName=profile.full_name||"";
+  const {data:shopReq}=await requireDb().from("seller_requests").select("shop_name").eq("user_id",currentUser.id).maybeSingle();
+  currentShopName=shopReq?.shop_name||"";
   document.getElementById("welcome-name").textContent=profile.full_name||currentUser.email;
   document.getElementById("role-label").textContent=({buyer:"خریدار",seller:"فروشنده",admin:"مدیر"})[profile.role]||"کاربر";
   if(profile.role==="admin"){location.href="admin.html";return;}
@@ -83,7 +86,7 @@ document.getElementById("product-form")?.addEventListener("submit",async e=>{
   const image=await uploadProductImage(fd.get("image"),currentUser.id)||imageLink||null;
   const isDigital=fd.get("product_type")==="digital";
   const unlimited=stockUnlimited.checked;
-  const payload={seller_id:currentUser.id,title:fd.get("title"),description:fd.get("description"),
+  const payload={seller_id:currentUser.id,seller_name:currentShopName||currentProfileName||"هنرجوی هنرستان",title:fd.get("title"),description:fd.get("description"),
    price:parsePrice(fd.get("price")),category:fd.get("category"),product_type:fd.get("product_type"),
    stock:unlimited?0:Number(fd.get("stock")||0),stock_unlimited:unlimited,
    image_url:image};

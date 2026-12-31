@@ -6,18 +6,24 @@ document.addEventListener("DOMContentLoaded", async () => {
   nav.innerHTML = [
     ["index.html", "⌂", "خانه"],
     ["index.html#products", "▦", "محصولات"],
-    ["cart.html", "🛒", "سبد خرید"],
+    ["cart.html", "🛒", "سبد خرید <b data-cart-count>۰</b>"],
     ["account.html", "👤", "حساب من"]
   ].map(([href, icon, label]) =>
     `<a href="${href}" class="${page === href.split("#")[0] && !href.includes("#") ? "active" : ""}"><span>${icon}</span>${label}</a>`).join("");
   document.body.appendChild(nav);
   const menu = document.querySelector("[data-menu-toggle]");
   menu?.addEventListener("click", () => document.querySelector(".nav-links")?.classList.toggle("open"));
-  const count = document.querySelectorAll("[data-cart-count]");
-  try {
-    const cart = JSON.parse(localStorage.getItem("ghods_cart") || "[]");
-    count.forEach(el => el.textContent = cart.reduce((n,x)=>n + Number(x.quantity||0),0));
-  } catch {}
+  window.updateCartBadge = (animate = false) => {
+    let total = 0;
+    try { total = JSON.parse(localStorage.getItem("ghods_cart") || "[]")
+      .reduce((n, x) => n + Number(x.quantity || 0), 0); } catch {}
+    document.querySelectorAll("[data-cart-count]").forEach(el => {
+      el.textContent = total.toLocaleString("fa-IR");
+      el.classList.toggle("cart-badge", total > 0);
+      if (animate) { el.classList.remove("cart-pop"); void el.offsetWidth; el.classList.add("cart-pop"); }
+    });
+  };
+  window.updateCartBadge();
   const authLink = document.querySelector("[data-auth-link]");
   if (window.db) {
     const { data } = await window.db.auth.getSession();
