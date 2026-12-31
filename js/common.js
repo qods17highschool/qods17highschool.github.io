@@ -35,16 +35,12 @@ document.addEventListener("DOMContentLoaded", async () => {
       const { data: profile } = await window.db.from("profiles")
         .select("role").eq("id", data.session.user.id).maybeSingle();
       if (profile?.role === "admin") {
-        // مدیر پنل کاربری و لینک مدیریت جدا ندارد؛ از نوار مدیریت بالای سایت می‌رود.
-        document.querySelectorAll("[data-account-link],[data-admin-link]")
-          .forEach(el => el.hidden = true);
-        if (authLink) { authLink.textContent = "مدیر"; authLink.href = "admin.html"; }
+        // مدیر فقط نوار مدیریت بالای سایت را دارد؛ دکمه حساب جدا ندارد.
+        if (authLink) authLink.hidden = true;
         document.querySelectorAll('.mobile-bottom-nav a[href="account.html"]')
           .forEach(el => { el.href = "admin.html"; el.innerHTML = "<span>🛠</span>مدیریت"; });
-      } else {
-        // پنل کاربری فقط برای کاربر واردشده دیده می‌شود.
-        document.querySelectorAll("[data-account-link]").forEach(el => el.hidden = false);
       }
+      // خریدار و فروشنده از همان دکمه «حساب کاربری» به پنلشان می‌روند.
     }
   }
 });
