@@ -70,6 +70,8 @@ async function deleteProduct(id){
 }
 document.getElementById("product-form")?.addEventListener("submit",async e=>{
  e.preventDefault();
+ const submitButton=e.currentTarget.querySelector('button[type="submit"],button:not([type])');
+ if(submitButton){submitButton.disabled=true;submitButton.textContent="در حال ذخیره…";}
  try{
   const f=e.currentTarget,fd=new FormData(f),id=document.getElementById("editing-id").value;
   const image=await uploadProductImage(fd.get("image"),currentUser.id);
@@ -103,6 +105,7 @@ document.getElementById("product-form")?.addEventListener("submit",async e=>{
   }
   toast("محصول ثبت شد و برای انتشار نیازمند تأیید مدیر است.","success");resetProductForm();loadMyProducts();
  }catch(err){toast(err.message,"error");}
+ finally{if(submitButton){submitButton.disabled=false;submitButton.textContent="ذخیره محصول";}}
 });
 document.getElementById("logout")?.addEventListener("click",async()=>{await requireDb().auth.signOut();location.href="index.html";});
 

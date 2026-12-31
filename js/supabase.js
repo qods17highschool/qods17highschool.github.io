@@ -36,7 +36,7 @@ window.getProfile = async (id) => {
   return data;
 };
 window.uploadProductImage = async (file, userId) => {
-  if (!file) return null;
+  if (!file || !file.size) return null;
   if (!file.type.startsWith("image/")) throw new Error("فقط فایل تصویری مجاز است.");
   if (file.size > 5 * 1024 * 1024) throw new Error("حجم تصویر باید کمتر از ۵ مگابایت باشد.");
   const ext = (file.name.split(".").pop() || "jpg").replace(/[^a-z0-9]/gi,"");
